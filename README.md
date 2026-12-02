@@ -1,23 +1,42 @@
-# 防烧屏卫士
+[English](README.md) | [简体中文](README_zh.md)
 
-OLED / AMOLED 屏幕防烧屏工具。通过叠加一层自动变化的网格遮罩，让每个像素周期性明暗交替，延缓屏幕老化。
+# Anti-Burn-In
 
-## 功能
+OLED / AMOLED screen burn-in prevention tool. Overlays a shifting grid mask to cycle each pixel between light and dark, slowing screen aging.
 
-- 全屏悬浮棋盘格，明暗定时交替（默认 60 秒）
-- 格子大小 2~20px 可调，间隔 5~125s 可调
-- 打开指定 App 自动启动，无需手动开关
-- 控制中心快捷开关
-- 不拦截触摸、不联网、不收集数据
+## Features
 
-## 适用场景
+- Full-screen checkerboard overlay, auto-alternating (default 60s)
+- Adjustable cell size (2~20px) and interval (5~125s)
+- Auto-start on specified apps, auto-close on exit
+- Control Center quick toggle
+- No touch blocking, no network, no data collection
 
-长时间刷视频、看小说、玩游戏、开导航、**跑时钟（如 MIIDII Clock 等常亮时钟 App）**等屏幕常亮不动的场景。
+## Changelog
 
-## 注意
+### v4.0.0
+- Accessibility service protection, full coverage, more stable in background
+- Region-based protection, select specific screen areas for targeted defense
 
-本应用用于「预防」烧屏，不能修复已有残影的屏幕。LCD 屏幕无需使用。
+### v3.1.1
+- Restored classic checkerboard as default pattern
 
-## 版本
+### v3.0.1
+- Persistent notification for keep-alive + Close/Pause quick actions
 
-v1.0
+### v3.0.0
+- Fixed pattern not alternating bug, improved UI
+
+### v2.0.0
+- Added diamond and triangle pattern modes
+
+### v1.0
+- Base checkerboard functionality
+
+## Use Cases
+
+Long-duration video streaming, reading, gaming, navigation, and always-on clock apps.
+
+## Notes
+
+This app is for burn-in *prevention* only. It cannot repair existing ghosting. Not needed for LCD screens.
