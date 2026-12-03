@@ -21,7 +21,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .dlstate
-          key: dlstate-v2
+          key: dlstate-v3
 
       - name: 节流判断
         id: throttle
@@ -55,11 +55,6 @@ jobs:
           PREV_ANTBURN=$(cat ".dlstate/antiburn.txt" 2>/dev/null || echo "")
           echo "当前: 谜底=$MIIDII_TOTAL 防烧屏=$ANTBURN_TOTAL"
           echo "基线: 谜底=${PREV_MIIDII:-无} 防烧屏=${PREV_ANTBURN:-无}"
-          {
-            echo "## 检测结果"
-            echo "- 当前: 谜底=$MIIDII_TOTAL 防烧屏=$ANTBURN_TOTAL"
-            echo "- 基线: 谜底=${PREV_MIIDII:-无} 防烧屏=${PREV_ANTBURN:-无}"
-          } >> "$GITHUB_STEP_SUMMARY"
 
           HAS_NEW=false
           MESSAGES=""
@@ -72,23 +67,20 @@ jobs:
             MESSAGES="${MESSAGES}防烧屏卫士 +$((ANTBURN_TOTAL - PREV_ANTBURN))（共 ${ANTBURN_TOTAL}）"$'\n'
           fi
 
+          # 保存基线（供下次 restore）
           echo "$MIIDII_TOTAL" > ".dlstate/miidii.txt"
           echo "$ANTBURN_TOTAL" > ".dlstate/antiburn.txt"
 
+          # 调试文件：写检测结果到仓库，方便从 git 查
+          echo "当前谜底=$MIIDII_TOTAL 当前防烧屏=$ANTBURN_TOTAL 基线谜底=${PREV_MIIDII:-无} 基线防烧屏=${PREV_ANTBURN:-无} HAS_NEW=$HAS_NEW" > .github/dldebug.txt
+
           if [ "$HAS_NEW" = true ]; then
             echo "=== 有新下载，推送 ==="
-            {
-              echo "- 已推送 ntfy"
-              echo '```'
-              printf '%s' "$MESSAGES"
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
             curl -sS -X PUT -H "Title: GitHub 下载提醒" -H "Priority: high" -H "Tags: rocket, chart" \
               -d "$(echo -e "$MESSAGES")" "https://ntfy.sh/REDMI-AI_agent" -o /dev/null
             echo "已推送"
           else
             echo "无新下载"
-            echo "- 无新下载" >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: 保存基线（固定 key）
@@ -96,7 +88,18 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .dlstate
-          key: dlstate-v2
+          key: dlstate-v3
+
+      - name: 提交调试文件
+        if: success()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add .github/dldebug.txt
+          git commit -m "dldebug: ${{ github.run_id }}" || echo "no debug change"
+          git push 2>&1 || echo "push 调试文件失败"
 
       - name: 续命
         if: steps.throttle.outputs.renew == 'true' && success()
