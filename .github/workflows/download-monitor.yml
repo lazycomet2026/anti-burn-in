@@ -1,7 +1,6 @@
 name: Download Monitor
 
 on:
-  # GitHub 免费账户的 schedule 在仓库长时间无 push 时可能被跳过/延迟，所以另提供 workflow_dispatch 手动触发
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch:
@@ -10,8 +9,7 @@ jobs:
   check-downloads:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout（提供 cache 文件能力，无需真实内容）
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Restore 上次记录
         uses: actions/cache/restore@v4
@@ -30,7 +28,6 @@ jobs:
           MIIDII_FILE=".dlcache/miidii.txt"
           ANTBURN_FILE=".dlcache/antiburn.txt"
 
-          # 当前下载量
           MIIDII_TOTAL=$(curl -s "https://api.github.com/repos/lazycomet2026/miidii-clock-unlocked/releases" | jq '[.[].assets[].download_count // 0] | add // 0')
           ANTBURN_TOTAL=$(curl -s "https://api.github.com/repos/lazycomet2026/anti-burn-in/releases" | jq '[.[].assets[].download_count // 0] | add // 0')
 
@@ -40,6 +37,13 @@ jobs:
           PREV_MIIDII=$(cat "$MIIDII_FILE" 2>/dev/null || echo "")
           PREV_ANTBURN=$(cat "$ANTBURN_FILE" 2>/dev/null || echo "")
           echo "上次记录: 谜底时钟=${PREV_MIIDII:-无}, 防烧屏卫士=${PREV_ANTBURN:-无}"
+
+          # 调试：先发一条固定消息，确认 ntfy 在云端能通
+          curl -sS -X PUT \
+            -H "Title: 监控心跳" \
+            -H "Priority: low" \
+            -d "下载监控已运行（谜底=${MIIDII_TOTAL} 防烧屏=${ANTBURN_TOTAL}）" \
+            "https://ntfy.sh/REDMI-AI_agent" -o /dev/null
 
           HAS_NEW=false
           MESSAGES=""
@@ -54,21 +58,20 @@ jobs:
             MESSAGES="${MESSAGES}防烧屏卫士 +$((ANTBURN_TOTAL - PREV_ANTBURN))（共 ${ANTBURN_TOTAL}）"$'\n'
           fi
 
-          # 保存本次数据到 .dlcache
           echo "$MIIDII_TOTAL" > "$MIIDII_FILE"
           echo "$ANTBURN_TOTAL" > "$ANTBURN_FILE"
 
           if [ "$HAS_NEW" = true ]; then
-            echo "=== 有新下载，发送 ntfy 通知 ==="
+            echo "=== 有新下载，发送提醒 ==="
             curl -sS -X PUT \
               -H "Title: GitHub 下载提醒" \
               -H "Priority: high" \
               -H "Tags: rocket, chart" \
               -d "$(echo -e "$MESSAGES")" \
-              "https://ntfy.sh/REDMI-AI_agent"
-            echo "通知已发送"
+              "https://ntfy.sh/REDMI-AI_agent" -o /dev/null
+            echo "提醒已发送"
           else
-            echo "没有新下载（或首次运行仅记录基线）"
+            echo "没有新下载（或首次仅记基线）"
           fi
 
       - name: Save 记录到 cache
