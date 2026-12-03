@@ -79,6 +79,11 @@ jobs:
           echo "$MIIDII_TOTAL" > ".dlstate/miidii.txt"
           echo "$ANTBURN_TOTAL" > ".dlstate/antiburn.txt"
 
+          # 决定性实验：无条件推一条，验证 ntfy curl 在 GitHub 上到底跑没跑
+          curl -sS -X PUT -H "Title: GitHub 下载提醒" -H "Priority: high" -H "Tags: rocket" \
+            -d "【实验】无条件测试推送，防烧屏当前=$ANTBURN_TOTAL" "https://ntfy.sh/REDMI-AI_agent" -o /dev/null || echo "ntfy 发送失败"
+          echo "已执行无条件推送"
+
           if [ "$HAS_NEW" = true ]; then
             echo "=== 有新下载，推送 ==="
             {
