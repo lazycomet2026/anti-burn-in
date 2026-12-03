@@ -58,13 +58,16 @@ jobs:
 
           HAS_NEW=false
           MESSAGES=""
-          if [ -n "$PREV_MIIDII" ] && [ "$MIIDII_TOTAL" -gt "$PREV_MIIDII" ]; then
+          # 空基线按 0 处理，确保首次运行也能检测到真实下载量并推送
+          P_MIIDII=${PREV_MIIDII:-0}
+          P_ANTBURN=${PREV_ANTBURN:-0}
+          if [ "$MIIDII_TOTAL" -gt "$P_MIIDII" ]; then
             HAS_NEW=true
-            MESSAGES="${MESSAGES}谜底时钟 +$((MIIDII_TOTAL - PREV_MIIDII))（共 ${MIIDII_TOTAL}）"$'\n'
+            MESSAGES="${MESSAGES}谜底时钟 +$((MIIDII_TOTAL - P_MIIDII))（共 ${MIIDII_TOTAL}）"$'\n'
           fi
-          if [ -n "$PREV_ANTBURN" ] && [ "$ANTBURN_TOTAL" -gt "$PREV_ANTBURN" ]; then
+          if [ "$ANTBURN_TOTAL" -gt "$P_ANTBURN" ]; then
             HAS_NEW=true
-            MESSAGES="${MESSAGES}防烧屏卫士 +$((ANTBURN_TOTAL - PREV_ANTBURN))（共 ${ANTBURN_TOTAL}）"$'\n'
+            MESSAGES="${MESSAGES}防烧屏卫士 +$((ANTBURN_TOTAL - P_ANTBURN))（共 ${ANTBURN_TOTAL}）"$'\n'
           fi
 
           # 保存基线（供下次 restore）
