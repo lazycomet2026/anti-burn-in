@@ -14,6 +14,10 @@ OLED / AMOLED screen burn-in prevention tool. Overlays a shifting grid mask to c
 
 ## Changelog
 
+### v4.2.4
+- Fixed auto-start not resuming when returning from background — overlay now restores automatically
+- Added one-tap switching between protection modes
+
 ### v4.2.3
 - UI polish: more harmonious visuals, refined layout and colors
 
