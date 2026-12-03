@@ -1,12 +1,12 @@
 name: Download Monitor
 
 on:
-  # 靠外部/自触发持续运行；schedule 作为兜底（GitHub 对新仓库可能延迟，但保留无害）
   schedule:
     - cron: '*/15 * * * *'
   push:
     branches: [ main ]
     paths:
+      - .github/dlstate.txt
       - .github/heartbeat
       - .github/workflows/download-monitor.yml
   workflow_dispatch:
@@ -17,47 +17,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # 固定 key，restore/save 用同一个 dlstate，永远拿到上次的确定值（不用 run_id，避免漂移）
-      - name: Restore 基线
-        id: restore
-        uses: actions/cache/restore@v4
-        with:
-          path: .dlstate
-          key: dlstate-fixed
-
-      - name: 节流判断（15 分钟内跑过则不续命，防止自触发风暴）
-        id: throttle
-        run: |
-          LAST=$(cat .github/heartbeat_last.txt 2>/dev/null || echo "0")
-          NOW=$(date +%s)
-          DIFF=$((NOW - LAST))
-          echo "距上次心跳 ${DIFF} 秒"
-          if [ "$DIFF" -lt 900 ]; then
-            echo "renew=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "renew=true" >> "$GITHUB_OUTPUT"
-          fi
-
+      # 基线存 git 文件 .github/dlstate.txt（格式: "谜底 防烧屏"），绝对可靠
       - name: 检测下载量并推送
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set -euo pipefail
-          mkdir -p .dlstate
-
           MIIDII_TOTAL=$(curl -s -H "Authorization: token $GITHUB_TOKEN" "https://api.github.com/repos/lazycomet2026/miidii-clock-unlocked/releases" | jq '[.[].assets[].download_count // 0] | add // 0' 2>/dev/null || echo "")
           ANTBURN_TOTAL=$(curl -s -H "Authorization: token $GITHUB_TOKEN" "https://api.github.com/repos/lazycomet2026/anti-burn-in/releases" | jq '[.[].assets[].download_count // 0] | add // 0' 2>/dev/null || echo "")
 
           if [ -z "$MIIDII_TOTAL" ] || [ -z "$ANTBURN_TOTAL" ]; then
-            echo "拉取失败，本次跳过（不更新基线）"
+            echo "拉取失败，跳过"
             exit 0
           fi
 
-          PREV_MIIDII=$(cat ".dlstate/miidii.txt" 2>/dev/null || echo "")
-          PREV_ANTBURN=$(cat ".dlstate/antiburn.txt" 2>/dev/null || echo "")
+          # 读 git 基线
+          read PREV_MIIDII PREV_ANTBURN < .github/dlstate.txt 2>/dev/null || { PREV_MIIDII=""; PREV_ANTBURN=""; }
+
           echo "当前: 谜底=$MIIDII_TOTAL 防烧屏=$ANTBURN_TOTAL"
           echo "基线: 谜底=${PREV_MIIDII:-无} 防烧屏=${PREV_ANTBURN:-无}"
-          # 打到 step summary，方便在 Actions 页面直接看到检测结果（不用拉日志）
           {
             echo "## 检测结果"
             echo "- 当前: 谜底=$MIIDII_TOTAL 防烧屏=$ANTBURN_TOTAL"
@@ -75,47 +52,40 @@ jobs:
             MESSAGES="${MESSAGES}防烧屏卫士 +$((ANTBURN_TOTAL - PREV_ANTBURN))（共 ${ANTBURN_TOTAL}）"$'\n'
           fi
 
-          # 无论是否推送都更新基线文件（供下次 save）
-          echo "$MIIDII_TOTAL" > ".dlstate/miidii.txt"
-          echo "$ANTBURN_TOTAL" > ".dlstate/antiburn.txt"
-
-          # 决定性实验：无条件推一条，验证 ntfy curl 在 GitHub 上到底跑没跑
-          curl -sS -X PUT -H "Title: GitHub 下载提醒" -H "Priority: high" -H "Tags: rocket" \
-            -d "【实验】无条件测试推送，防烧屏当前=$ANTBURN_TOTAL" "https://ntfy.sh/REDMI-AI_agent" -o /dev/null || echo "ntfy 发送失败"
-          echo "已执行无条件推送"
-
           if [ "$HAS_NEW" = true ]; then
             echo "=== 有新下载，推送 ==="
-            {
-              echo "- 检测到新下载，已推送 ntfy"
-              echo '```'
-              printf '%s' "$MESSAGES"
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
             curl -sS -X PUT -H "Title: GitHub 下载提醒" -H "Priority: high" -H "Tags: rocket, chart" \
               -d "$(echo -e "$MESSAGES")" "https://ntfy.sh/REDMI-AI_agent" -o /dev/null
             echo "已推送"
           else
             echo "无新下载"
-            echo "- 无新下载（未推送）" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: 保存基线（固定 key，覆盖式）
-        if: success()
-        uses: actions/cache/save@v4
-        with:
-          path: .dlstate
-          key: dlstate-fixed
+          # 更新 git 基线文件
+          echo "$MIIDII_TOTAL $ANTBURN_TOTAL" > .github/dlstate.txt
 
-      - name: 续命 - 推心跳触发下一轮
-        if: steps.throttle.outputs.renew == 'true' && success()
+      - name: 保存基线 + 心跳续命
+        if: success()
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          date +%s > .github/heartbeat_last.txt
-          echo "${{ github.run_id }}" > .github/heartbeat
-          git add .github/heartbeat_last.txt .github/heartbeat
-          git commit -m "heartbeat: ${{ github.run_id }}"
+
+          # 节流：15 分钟内跑过就不再 push（防风暴），但基线文件始终要更新
+          LAST=$(cat .github/heartbeat_last.txt 2>/dev/null || echo "0")
+          NOW=$(date +%s)
+          DIFF=$((NOW - LAST))
+
+          # 基线文件更新就提交（dlstate.txt 变化会触发 monitor 再跑，但被节流挡住）
+          git add .github/dlstate.txt
+          git commit -m "dlstate: update to $(cat .github/dlstate.txt)" || echo "基线无变化"
+
+          # 只有间隔够长才 push 心跳续命
+          if [ "$DIFF" -ge 900 ]; then
+            date +%s > .github/heartbeat_last.txt
+            echo "${{ github.run_id }}" > .github/heartbeat
+            git add .github/heartbeat_last.txt .github/heartbeat
+            git commit -m "heartbeat: ${{ github.run_id }}" || echo "无心跳变化"
+          fi
           git push 2>&1 || echo "push 失败"
