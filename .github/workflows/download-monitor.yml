@@ -1,12 +1,6 @@
 name: Download Monitor
 
-on:
-  schedule:
-    - cron: '*/2 * * * *'
-  workflow_dispatch:
-  push:
-    paths:
-      - .github/keepalive
+on: [push, workflow_dispatch]
 
 jobs:
   check-downloads:
@@ -34,25 +28,21 @@ jobs:
           ANTBURN_TOTAL=$(curl -s -H "Authorization: token $GITHUB_TOKEN" "https://api.github.com/repos/lazycomet2026/anti-burn-in/releases" | jq '[.[].assets[].download_count // 0] | add // 0' 2>/dev/null || echo "")
 
           if [ -z "$MIIDII_TOTAL" ] || [ -z "$ANTBURN_TOTAL" ]; then
-            echo "!! 拉取下载量失败，本次跳过，不更新基线"
+            echo "拉取失败，跳过"
             exit 0
           fi
 
-          echo "谜底时钟当前: $MIIDII_TOTAL"
-          echo "防烧屏卫士当前: $ANTBURN_TOTAL"
+          echo "谜底=$MIIDII_TOTAL 防烧屏=$ANTBURN_TOTAL"
 
           PREV_MIIDII=$(cat "$MIIDII_FILE" 2>/dev/null || echo "")
           PREV_ANTBURN=$(cat "$ANTBURN_FILE" 2>/dev/null || echo "")
-          echo "上次记录: 谜底时钟=${PREV_MIIDII:-无}, 防烧屏卫士=${PREV_ANTBURN:-无}"
 
           HAS_NEW=false
           MESSAGES=""
-
           if [ -n "$PREV_MIIDII" ] && [ "$MIIDII_TOTAL" -gt "$PREV_MIIDII" ]; then
             HAS_NEW=true
             MESSAGES="${MESSAGES}谜底时钟 +$((MIIDII_TOTAL - PREV_MIIDII))（共 ${MIIDII_TOTAL}）"$'\n'
           fi
-
           if [ -n "$PREV_ANTBURN" ] && [ "$ANTBURN_TOTAL" -gt "$PREV_ANTBURN" ]; then
             HAS_NEW=true
             MESSAGES="${MESSAGES}防烧屏卫士 +$((ANTBURN_TOTAL - PREV_ANTBURN))（共 ${ANTBURN_TOTAL}）"$'\n'
@@ -62,19 +52,18 @@ jobs:
           echo "$ANTBURN_TOTAL" > "$ANTBURN_FILE"
 
           if [ "$HAS_NEW" = true ]; then
-            echo "=== 有新下载，发送提醒 ==="
             curl -sS -X PUT \
               -H "Title: GitHub 下载提醒" \
               -H "Priority: high" \
               -H "Tags: rocket, chart" \
               -d "$(echo -e "$MESSAGES")" \
               "https://ntfy.sh/REDMI-AI_agent" -o /dev/null || echo "ntfy 发送失败"
-            echo "提醒已发送"
+            echo "已推送"
           else
-            echo "没有新下载（或首次仅记基线）"
+            echo "无新下载"
           fi
 
-      - name: Save 记录到 cache
+      - name: Save 记录
         if: success()
         uses: actions/cache/save@v4
         with:
