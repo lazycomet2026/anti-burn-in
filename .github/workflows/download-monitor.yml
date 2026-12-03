@@ -1,9 +1,15 @@
 name: Download Monitor
 
 on:
+  # 定时（GitHub 对新仓库/低活动仓库的 schedule 可能延迟或挂起，配合 keep-alive 保活）
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '*/10 * * * *'
+  # 手动触发
   workflow_dispatch:
+  # 关键：任何 push 到 .github 或触发分支时也跑一次（keep-alive workflow 靠这个续命）
+  push:
+    paths:
+      - .github/keepalive
 
 jobs:
   check-downloads:
@@ -23,18 +29,15 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # 不用 set -e，手动控制错误，避免 jq/网络抖动导致整步失败
           mkdir -p .dlcache
           MIIDII_FILE=".dlcache/miidii.txt"
           ANTBURN_FILE=".dlcache/antiburn.txt"
 
-          # 带 token 拉取，避免匿名 rate limit
           MIIDII_TOTAL=$(curl -s -H "Authorization: token $GITHUB_TOKEN" "https://api.github.com/repos/lazycomet2026/miidii-clock-unlocked/releases" | jq '[.[].assets[].download_count // 0] | add // 0' 2>/dev/null || echo "")
           ANTBURN_TOTAL=$(curl -s -H "Authorization: token $GITHUB_TOKEN" "https://api.github.com/repos/lazycomet2026/anti-burn-in/releases" | jq '[.[].assets[].download_count // 0] | add // 0' 2>/dev/null || echo "")
 
-          # 若拉取失败（空值），直接结束本次，保留旧基线，不误报不失败
           if [ -z "$MIIDII_TOTAL" ] || [ -z "$ANTBURN_TOTAL" ]; then
-            echo "!! 拉取下载量失败（可能是 API 异常），本次跳过，不更新基线"
+            echo "!! 拉取下载量失败，本次跳过，不更新基线"
             exit 0
           fi
 
