@@ -1,79 +1,78 @@
 name: Download Monitor
 
 on:
+  # GitHub 免费账户的 schedule 在仓库长时间无 push 时可能被跳过/延迟，所以另提供 workflow_dispatch 手动触发
   schedule:
-    - cron: '*/5 * * * *'  # 每 5 分钟
-  workflow_dispatch:  # 手动触发
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
 
 jobs:
   check-downloads:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout（提供 cache 文件能力，无需真实内容）
+        uses: actions/checkout@v4
+
+      - name: Restore 上次记录
+        uses: actions/cache/restore@v4
+        with:
+          path: .dlcache
+          key: dlcache-${{ github.run_id }}
+          restore-keys: |
+            dlcache-
+
       - name: Check and notify
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NTFY_TOPIC: REDMI-AI_agent
         run: |
           set -e
-          
-          echo "=== 检查下载量 ==="
-          
-          # 获取两个仓库的总下载量
-          MIIDII_TOTAL=$(curl -s https://api.github.com/repos/lazycomet2026/miidii-clock-unlocked/releases | \
-            jq '[.[].assets[].download_count // 0] | add // 0')
-          
-          ANTBURN_TOTAL=$(curl -s https://api.github.com/repos/lazycomet2026/anti-burn-in/releases | \
-            jq '[.[].assets[].download_count // 0] | add // 0')
-          
-          echo "谜底时钟: $MIIDII_TOTAL"
-          echo "防烧屏卫士: $ANTBURN_TOTAL"
-          
-          # 读取上次记录的下载量
-          CACHE_FILE="download_cache.json"
-          
-          if [ -f "$CACHE_FILE" ]; then
-            PREV_MIIDII=$(jq -r '.miidii // 0' "$CACHE_FILE")
-            PREV_ANTBURN=$(jq -r '.antiburn // 0' "$CACHE_FILE")
-          else
-            PREV_MIIDII=0
-            PREV_ANTBURN=0
-          fi
-          
-          echo "上次: 谜底时钟=$PREV_MIIDII, 防烧屏卫士=$PREV_ANTBURN"
-          
-          # 检查是否有新下载
+          mkdir -p .dlcache
+          MIIDII_FILE=".dlcache/miidii.txt"
+          ANTBURN_FILE=".dlcache/antiburn.txt"
+
+          # 当前下载量
+          MIIDII_TOTAL=$(curl -s "https://api.github.com/repos/lazycomet2026/miidii-clock-unlocked/releases" | jq '[.[].assets[].download_count // 0] | add // 0')
+          ANTBURN_TOTAL=$(curl -s "https://api.github.com/repos/lazycomet2026/anti-burn-in/releases" | jq '[.[].assets[].download_count // 0] | add // 0')
+
+          echo "谜底时钟当前: $MIIDII_TOTAL"
+          echo "防烧屏卫士当前: $ANTBURN_TOTAL"
+
+          PREV_MIIDII=$(cat "$MIIDII_FILE" 2>/dev/null || echo "")
+          PREV_ANTBURN=$(cat "$ANTBURN_FILE" 2>/dev/null || echo "")
+          echo "上次记录: 谜底时钟=${PREV_MIIDII:-无}, 防烧屏卫士=${PREV_ANTBURN:-无}"
+
           HAS_NEW=false
           MESSAGES=""
-          
-          if [ "$MIIDII_TOTAL" -gt "$PREV_MIIDII" ]; then
+
+          if [ -n "$PREV_MIIDII" ] && [ "$MIIDII_TOTAL" -gt "$PREV_MIIDII" ]; then
             HAS_NEW=true
-            DIFF=$((MIIDII_TOTAL - PREV_MIIDII))
-            MESSAGES="${MESSAGES}谜底时钟 +${DIFF} (共${MIIDII_TOTAL})\n"
+            MESSAGES="${MESSAGES}谜底时钟 +$((MIIDII_TOTAL - PREV_MIIDII))（共 ${MIIDII_TOTAL}）"$'\n'
           fi
-          
-          if [ "$ANTBURN_TOTAL" -gt "$PREV_ANTBURN" ]; then
+
+          if [ -n "$PREV_ANTBURN" ] && [ "$ANTBURN_TOTAL" -gt "$PREV_ANTBURN" ]; then
             HAS_NEW=true
-            DIFF=$((ANTBURN_TOTAL - PREV_ANTBURN))
-            MESSAGES="${MESSAGES}防烧屏卫士 +${DIFF} (共${ANTBURN_TOTAL})\n"
+            MESSAGES="${MESSAGES}防烧屏卫士 +$((ANTBURN_TOTAL - PREV_ANTBURN))（共 ${ANTBURN_TOTAL}）"$'\n'
           fi
-          
-          # 保存当前数据
-          echo "{\"miidii\": ${MIIDII_TOTAL}, \"antiburn\": ${ANTBURN_TOTAL}}" > "$CACHE_FILE"
-          
-          # 如果有新下载，发送 ntfy 通知
+
+          # 保存本次数据到 .dlcache
+          echo "$MIIDII_TOTAL" > "$MIIDII_FILE"
+          echo "$ANTBURN_TOTAL" > "$ANTBURN_FILE"
+
           if [ "$HAS_NEW" = true ]; then
-            echo "=== 有新下载，发送通知 ==="
-            
-            MSG=$(echo -e "$MESSAGES")
-            
-            curl -s -X PUT \
+            echo "=== 有新下载，发送 ntfy 通知 ==="
+            curl -sS -X PUT \
               -H "Title: GitHub 下载提醒" \
               -H "Priority: high" \
               -H "Tags: rocket, chart" \
-              -d "$MSG" \
-              "https://ntfy.sh/${NTFY_TOPIC}"
-            
+              -d "$(echo -e "$MESSAGES")" \
+              "https://ntfy.sh/REDMI-AI_agent"
             echo "通知已发送"
           else
-            echo "没有新下载"
+            echo "没有新下载（或首次运行仅记录基线）"
           fi
+
+      - name: Save 记录到 cache
+        uses: actions/cache/save@v4
+        with:
+          path: .dlcache
+          key: dlcache-${{ github.run_id }}
