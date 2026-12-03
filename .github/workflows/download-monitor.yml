@@ -21,7 +21,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .dlstate
-          key: dlstate-v3
+          key: dlstate-v4
 
       - name: 节流判断
         id: throttle
@@ -91,7 +91,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .dlstate
-          key: dlstate-v3
+          key: dlstate-v4
 
       - name: 提交调试文件
         if: success()
