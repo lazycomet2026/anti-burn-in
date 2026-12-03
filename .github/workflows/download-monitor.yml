@@ -38,13 +38,6 @@ jobs:
           PREV_ANTBURN=$(cat "$ANTBURN_FILE" 2>/dev/null || echo "")
           echo "上次记录: 谜底时钟=${PREV_MIIDII:-无}, 防烧屏卫士=${PREV_ANTBURN:-无}"
 
-          # 调试：先发一条固定消息，确认 ntfy 在云端能通
-          curl -sS -X PUT \
-            -H "Title: 监控心跳" \
-            -H "Priority: low" \
-            -d "下载监控已运行（谜底=${MIIDII_TOTAL} 防烧屏=${ANTBURN_TOTAL}）" \
-            "https://ntfy.sh/REDMI-AI_agent" -o /dev/null
-
           HAS_NEW=false
           MESSAGES=""
 
