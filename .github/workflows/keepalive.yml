@@ -2,7 +2,7 @@ name: Keep Alive
 
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/2 * * * *'
   workflow_dispatch:
 
 jobs:
@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Push a keepalive commit
         env:
@@ -17,7 +19,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          echo "${{ github.run_id }} $(date)" > .github/keepalive
+          echo "${{ github.run_id }} $(date -u)" > .github/keepalive
           git add .github/keepalive
-          git commit -m "keepalive: ${{ github.run_id }}" || echo "nothing to commit"
-          git push
+          git commit -m "keepalive: ${{ github.run_id }}"
+          git push 2>&1 || { echo "PUSH FAILED"; exit 1; }
