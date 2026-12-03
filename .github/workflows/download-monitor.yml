@@ -22,14 +22,14 @@ jobs:
           restore-keys: |
             dlcache-
 
-      - name: 节流 - 2 分钟内在跑过就只检测不续命
+      - name: 节流 - 15 分钟内在跑过就只检测不续命
         id: throttle
         run: |
           LAST=$(cat .github/heartbeat_last.txt 2>/dev/null || echo "0")
           NOW=$(date +%s)
           DIFF=$((NOW - LAST))
           echo "距上次 ${DIFF} 秒"
-          if [ "$DIFF" -lt 120 ]; then
+          if [ "$DIFF" -lt 900 ]; then
             echo "renew=false" >> "$GITHUB_OUTPUT"
           else
             echo "renew=true" >> "$GITHUB_OUTPUT"
