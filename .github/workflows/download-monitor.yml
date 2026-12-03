@@ -21,7 +21,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .dlstate
-          key: dlstate-fixed
+          key: dlstate-v2
 
       - name: 节流判断
         id: throttle
@@ -96,7 +96,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .dlstate
-          key: dlstate-fixed
+          key: dlstate-v2
 
       - name: 续命
         if: steps.throttle.outputs.renew == 'true' && success()
