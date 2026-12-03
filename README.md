@@ -14,6 +14,9 @@ OLED / AMOLED screen burn-in prevention tool. Overlays a shifting grid mask to c
 
 ## Changelog
 
+### v4.2.3
+- UI polish: more harmonious visuals, refined layout and colors
+
 ### v4.2.2
 - Fixed: regions enabled directly in region mode are now draggable
 
