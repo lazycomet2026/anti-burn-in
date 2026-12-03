@@ -21,7 +21,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .dlstate
-          key: dlstate-v4
+          key: dlstate-v5
 
       - name: 节流判断
         id: throttle
@@ -58,9 +58,9 @@ jobs:
 
           HAS_NEW=false
           MESSAGES=""
-          # 空基线按 0 处理，确保首次运行也能检测到真实下载量并推送
-          P_MIIDII=${PREV_MIIDII:-0}
-          P_ANTBURN=${PREV_ANTBURN:-0}
+          # 空基线按默认值算（防烧屏=40，谜底=9），首轮也能正确检测增长
+          P_MIIDII=${PREV_MIIDII:-9}
+          P_ANTBURN=${PREV_ANTBURN:-40}
           if [ "$MIIDII_TOTAL" -gt "$P_MIIDII" ]; then
             HAS_NEW=true
             MESSAGES="${MESSAGES}谜底时钟 +$((MIIDII_TOTAL - P_MIIDII))（共 ${MIIDII_TOTAL}）"$'\n'
@@ -91,7 +91,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .dlstate
-          key: dlstate-v4
+          key: dlstate-v5
 
       - name: 提交调试文件
         if: success()
