@@ -30,9 +30,9 @@ jobs:
           DIFF=$((NOW - LAST))
           echo "距上次 ${DIFF} 秒"
           if [ "$DIFF" -lt 900 ]; then
-            echo "续命=false" >> "$GITHUB_OUTPUT"
+            echo "renew=false" >> "$GITHUB_OUTPUT"
           else
-            echo "续命=true" >> "$GITHUB_OUTPUT"
+            echo "renew=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: 检测下载量并推送
@@ -85,7 +85,7 @@ jobs:
           key: dlcache-${{ github.run_id }}
 
       - name: 续命 - 推心跳文件触发下一次自检
-        if: steps.throttle.outputs.续命 == 'true' && success()
+        if: steps.throttle.outputs.renew == 'true' && success()
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
