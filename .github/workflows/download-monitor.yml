@@ -57,6 +57,12 @@ jobs:
           PREV_ANTBURN=$(cat ".dlstate/antiburn.txt" 2>/dev/null || echo "")
           echo "当前: 谜底=$MIIDII_TOTAL 防烧屏=$ANTBURN_TOTAL"
           echo "基线: 谜底=${PREV_MIIDII:-无} 防烧屏=${PREV_ANTBURN:-无}"
+          # 打到 step summary，方便在 Actions 页面直接看到检测结果（不用拉日志）
+          {
+            echo "## 检测结果"
+            echo "- 当前: 谜底=$MIIDII_TOTAL 防烧屏=$ANTBURN_TOTAL"
+            echo "- 基线: 谜底=${PREV_MIIDII:-无} 防烧屏=${PREV_ANTBURN:-无}"
+          } >> "$GITHUB_STEP_SUMMARY"
 
           HAS_NEW=false
           MESSAGES=""
@@ -75,11 +81,18 @@ jobs:
 
           if [ "$HAS_NEW" = true ]; then
             echo "=== 有新下载，推送 ==="
+            {
+              echo "- 检测到新下载，已推送 ntfy"
+              echo '```'
+              printf '%s' "$MESSAGES"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
             curl -sS -X PUT -H "Title: GitHub 下载提醒" -H "Priority: high" -H "Tags: rocket, chart" \
               -d "$(echo -e "$MESSAGES")" "https://ntfy.sh/REDMI-AI_agent" -o /dev/null
             echo "已推送"
           else
             echo "无新下载"
+            echo "- 无新下载（未推送）" >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: 保存基线（固定 key，覆盖式）
