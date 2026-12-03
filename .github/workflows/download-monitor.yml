@@ -1,6 +1,12 @@
 name: Download Monitor
 
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - .github/heartbeat
+      - .github/workflows/download-monitor.yml
+  workflow_dispatch:
 
 jobs:
   check-downloads:
@@ -8,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Restore 上次记录
+      - name: Restore 基线
         uses: actions/cache/restore@v4
         with:
           path: .dlcache
@@ -16,7 +22,20 @@ jobs:
           restore-keys: |
             dlcache-
 
-      - name: Check and notify
+      - name: 节流 - 15 分钟内在跑过就只检测不续命
+        id: throttle
+        run: |
+          LAST=$(cat .github/heartbeat_last.txt 2>/dev/null || echo "0")
+          NOW=$(date +%s)
+          DIFF=$((NOW - LAST))
+          echo "距上次 ${DIFF} 秒"
+          if [ "$DIFF" -lt 900 ]; then
+            echo "续命=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "续命=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 检测下载量并推送
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -33,7 +52,6 @@ jobs:
           fi
 
           echo "谜底=$MIIDII_TOTAL 防烧屏=$ANTBURN_TOTAL"
-
           PREV_MIIDII=$(cat "$MIIDII_FILE" 2>/dev/null || echo "")
           PREV_ANTBURN=$(cat "$ANTBURN_FILE" 2>/dev/null || echo "")
 
@@ -52,20 +70,29 @@ jobs:
           echo "$ANTBURN_TOTAL" > "$ANTBURN_FILE"
 
           if [ "$HAS_NEW" = true ]; then
-            curl -sS -X PUT \
-              -H "Title: GitHub 下载提醒" \
-              -H "Priority: high" \
-              -H "Tags: rocket, chart" \
-              -d "$(echo -e "$MESSAGES")" \
-              "https://ntfy.sh/REDMI-AI_agent" -o /dev/null || echo "ntfy 发送失败"
-            echo "已推送"
+            echo "=== 有新下载，推送 ==="
+            curl -sS -X PUT -H "Title: GitHub 下载提醒" -H "Priority: high" -H "Tags: rocket, chart" \
+              -d "$(echo -e "$MESSAGES")" "https://ntfy.sh/REDMI-AI_agent" -o /dev/null || echo "ntfy 发送失败"
           else
             echo "无新下载"
           fi
 
-      - name: Save 记录
+      - name: 保存基线
         if: success()
         uses: actions/cache/save@v4
         with:
           path: .dlcache
           key: dlcache-${{ github.run_id }}
+
+      - name: 续命 - 推心跳文件触发下一次自检
+        if: steps.throttle.outputs.续命 == 'true' && success()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          date +%s > .github/heartbeat_last.txt
+          echo "${{ github.run_id }}" > .github/heartbeat
+          git add .github/heartbeat_last.txt .github/heartbeat
+          git commit -m "heartbeat: ${{ github.run_id }}"
+          git push 2>&1 || echo "push 失败，等待下次手动/其它触发"
