@@ -1,12 +1,9 @@
 name: Download Monitor
 
 on:
-  # 定时（GitHub 对新仓库/低活动仓库的 schedule 可能延迟或挂起，配合 keep-alive 保活）
   schedule:
-    - cron: '*/10 * * * *'
-  # 手动触发
+    - cron: '*/2 * * * *'
   workflow_dispatch:
-  # 关键：任何 push 到 .github 或触发分支时也跑一次（keep-alive workflow 靠这个续命）
   push:
     paths:
       - .github/keepalive
