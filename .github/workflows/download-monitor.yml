@@ -21,7 +21,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .dlstate
-          key: dlstate-final
+          key: dlstate-only
 
       - name: 节流判断
         id: throttle
@@ -43,44 +43,38 @@ jobs:
           set -euo pipefail
           mkdir -p .dlstate
 
-          MIIDII_TOTAL=$(curl -s -H "Authorization: token $GITHUB_TOKEN" "https://api.github.com/repos/lazycomet2026/miidii-clock-unlocked/releases" | jq '[.[].assets[].download_count // 0] | add // 0' 2>/dev/null || echo "")
+          # 只查防烧屏仓库（谜底时钟已删除）
           ANTBURN_TOTAL=$(curl -s -H "Authorization: token $GITHUB_TOKEN" "https://api.github.com/repos/lazycomet2026/anti-burn-in/releases" | jq '[.[].assets[].download_count // 0] | add // 0' 2>/dev/null || echo "")
 
-          if [ -z "$MIIDII_TOTAL" ] || [ -z "$ANTBURN_TOTAL" ]; then
-            echo "拉取失败，跳过"
+          if [ -z "$ANTBURN_TOTAL" ]; then
+            echo "拉取防烧屏下载量失败，跳过"
             exit 0
           fi
 
-          PREV_MIIDII=$(cat ".dlstate/miidii.txt" 2>/dev/null || echo "")
           PREV_ANTBURN=$(cat ".dlstate/antiburn.txt" 2>/dev/null || echo "")
-          echo "当前: 谜底=$MIIDII_TOTAL 防烧屏=$ANTBURN_TOTAL  基线: 谜底=${PREV_MIIDII:-无} 防烧屏=${PREV_ANTBURN:-无}"
+          echo "当前防烧屏=$ANTBURN_TOTAL  基线=${PREV_ANTBURN:-无}"
 
-          # 空基线按已知值兜底（谜底=9，防烧屏=44），避免首轮误报；之后以 cache 存的真实值为准
-          P_MIIDII=${PREV_MIIDII:-9}
-          P_ANTBURN=${PREV_ANTBURN:-44}
+          # 空基线按当前已知值 60 兜底，避免首轮误报大数字
+          P_ANTBURN=${PREV_ANTBURN:-60}
 
-          HAS_NEW=false
-          MESSAGES=""
-          if [ "$MIIDII_TOTAL" -gt "$P_MIIDII" ]; then
-            HAS_NEW=true
-            MESSAGES="${MESSAGES}谜底时钟 +$((MIIDII_TOTAL - P_MIIDII))（共 ${MIIDII_TOTAL}）"$'\n'
-          fi
           if [ "$ANTBURN_TOTAL" -gt "$P_ANTBURN" ]; then
             HAS_NEW=true
-            MESSAGES="${MESSAGES}防烧屏卫士 +$((ANTBURN_TOTAL - P_ANTBURN))（共 ${ANTBURN_TOTAL}）"$'\n'
+            MESSAGES="防烧屏卫士 +$((ANTBURN_TOTAL - P_ANTBURN))（共 ${ANTBURN_TOTAL}）"
+          else
+            HAS_NEW=false
+            MESSAGES=""
           fi
 
-          # 保存基线（供下次 restore）
-          echo "$MIIDII_TOTAL" > ".dlstate/miidii.txt"
-          echo "$ANTBURN_TOTAL" > ".dlstate/antiburn.txt"
-
+          # 只在检测到增长时更新基线；否则保留旧基线，避免吞增长
           if [ "$HAS_NEW" = true ]; then
             echo "=== 有新下载，推送 ==="
             curl -sS -X PUT -H "Title: GitHub 下载提醒" -H "Priority: high" -H "Tags: rocket, chart" \
-              -d "$(echo -e "$MESSAGES")" "https://ntfy.sh/REDMI-AI_agent" -o /dev/null
-            echo "已推送"
+              -d "$MESSAGES" "https://ntfy.sh/REDMI-AI_agent" -o /dev/null
+            # 推送成功后才更新基线
+            echo "$ANTBURN_TOTAL" > ".dlstate/antiburn.txt"
+            echo "已推送并更新基线 -> $ANTBURN_TOTAL"
           else
-            echo "无新下载"
+            echo "无新下载，保留旧基线 ${P_ANTBURN}"
           fi
 
       - name: 保存基线
@@ -88,7 +82,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .dlstate
-          key: dlstate-final
+          key: dlstate-only
 
       - name: 续命
         if: steps.throttle.outputs.renew == 'true' && success()
