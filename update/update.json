@@ -1,7 +1,0 @@
-{
-    "version": "5.0.1",
-    "versionCode": 501,
-    "url": "https:\/\/github.com\/lazycomet2026\/anti-burn-in\/releases\/download\/v5.0.1\/anti-burn-in-v5.0.1.apk",
-    "notes": "修复自动打开防烧屏无法开启、或开启几秒就自动关闭的问题，现在自动启动后能稳定保持开启",
-    "time": "2026-12-04 15:58"
-}
