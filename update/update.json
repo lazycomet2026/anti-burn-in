@@ -1,1 +1,7 @@
-{"version":"4.2.5","versionCode":425,"url":"","notes":"(占位) 管理端待发布首版更新","force":false,"time":"2026-12-04 15:30"}
+{
+    "version": "4.3.0",
+    "versionCode": 430,
+    "url": "https:\/\/example.com\/test.apk",
+    "notes": "112333",
+    "time": "2026-12-04 15:10"
+}
