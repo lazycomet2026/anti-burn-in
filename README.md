@@ -14,6 +14,9 @@ OLED / AMOLED screen burn-in prevention tool. Overlays a shifting grid mask to c
 
 ## Changelog
 
+### v5.0.1
+- Fixed auto-start failing to enable or auto-closing after a few seconds — now stays on stably once auto-started
+
 ### v5.0.0
 - Added "Check for updates": view the latest version, description and download link in-app, with one-tap download
 - Detect new releases within the app without leaving it
