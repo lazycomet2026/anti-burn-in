@@ -14,6 +14,10 @@ OLED / AMOLED screen burn-in prevention tool. Overlays a shifting grid mask to c
 
 ## Changelog
 
+### v5.0.0
+- Added "Check for updates": view the latest version, description and download link in-app, with one-tap download
+- Detect new releases within the app without leaving it
+
 ### v4.2.5
 - Further UI polish for a more consistent look
 - Fixed status-bar region overlay hiding the system status bar — status bar content now shows through
