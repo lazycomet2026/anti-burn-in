@@ -14,6 +14,9 @@ OLED / AMOLED screen burn-in prevention tool. Overlays a shifting grid mask to c
 
 ## Changelog
 
+### v5.2.0
+- New hide-from-background option (in settings): hide the app from the multitasking/recents view
+
 ### v5.1.0
 - New settings page: switch color schemes/themes to match your preference
 
