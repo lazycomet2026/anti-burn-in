@@ -14,6 +14,9 @@ OLED / AMOLED screen burn-in prevention tool. Overlays a shifting grid mask to c
 
 ## Changelog
 
+### v5.3.3
+- Fixed accessibility permission not being detected correctly — service status judged accurately
+
 ### v5.3.2
 - Added nav-bar style switching: multiple navigation styles to choose from
 
