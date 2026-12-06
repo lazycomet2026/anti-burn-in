@@ -14,6 +14,9 @@ OLED / AMOLED screen burn-in prevention tool. Overlays a shifting grid mask to c
 
 ## Changelog
 
+### v5.3.0
+- Added a donation/thanks feature to support the developer and keep the project maintained
+
 ### v5.2.0
 - New hide-from-background option (in settings): hide the app from the multitasking/recents view
 - Prevents being killed when "clear all" is tapped in the multitasking view
