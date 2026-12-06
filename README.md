@@ -14,6 +14,10 @@ OLED / AMOLED screen burn-in prevention tool. Overlays a shifting grid mask to c
 
 ## Changelog
 
+### v5.3.1
+- UI polish: floating navigation bar for a lighter look
+- Smoother animations, more responsive switching
+
 ### v5.3.0
 - Added a donation/thanks feature to support the developer and keep the project maintained
 
