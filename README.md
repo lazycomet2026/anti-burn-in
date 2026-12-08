@@ -14,9 +14,6 @@ OLED / AMOLED screen burn-in prevention tool. Overlays a shifting grid mask to c
 
 ## Changelog
 
-### v5.3.4
-- Changed "Donate" to "Star": tap to jump directly to the GitHub repo and star the project
-
 ### v6.0.0 (Beta)
 - Built-in download: update directly in-app, no need to jump out
 - Smoother guided flow for enabling accessibility service
