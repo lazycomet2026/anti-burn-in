@@ -1,1 +1,1 @@
-{"version":"5.3.3","versionCode":533,"url":"https://github.com/lazycomet2026/anti-burn-in/releases/download/v5.3.3/anti-burn-in-v5.3.3.apk","notes":"修复无障碍权限不能被正确识别的 bug，无障碍服务状态判断更准确","force":false}
+{"version":"6.0.0","versionCode":600,"url":"https://github.com/lazycomet2026/anti-burn-in/releases/download/v6.0.0/anti-burn-in-v6.0.0.apk","notes":"新增内置下载：应用内直接下载更新，无需跳转外部\n优化无障碍服务开启过程，引导更顺畅\n新增标准 / 无障碍模式透明度调节\n⚠️ Beta 测试版","force":false,"time":"2026年12月8日 下午4:08:58"}
